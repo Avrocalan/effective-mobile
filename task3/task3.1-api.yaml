@@ -1,0 +1,256 @@
+openapi: 3.0.3
+info:
+  title: Book Store — Auth API
+  description: |
+    API для регистрации пользователей в Book Store.
+    Метод вызывается фронтендом при нажатии кнопки "Register" на форме регистрации.
+  version: 1.0.0
+  contact:
+    name: Book Store API Support
+
+servers:
+  - url: https://api.bookstore.com/api/v1
+    description: Production
+  - url: https://staging.bookstore.com/api/v1
+    description: Staging
+
+tags:
+  - name: Auth
+    description: Операции аутентификации и регистрации
+
+paths:
+  /auth/register:
+    post:
+      summary: Регистрация нового пользователя
+      description: |
+        Создаёт нового пользователя в системе Book Store.
+        Вызывается фронтендом при нажатии кнопки "Register".
+
+        **Порядок проверок на бэкенде:**
+        1. Валидация обязательных полей и форматов
+        2. Верификация reCAPTCHA токена через Google API
+        3. Проверка уникальности username в БД
+        4. Хэширование пароля (bcrypt)
+        5. Создание пользователя в БД
+      operationId: registerUser
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            examples:
+              valid_request:
+                summary: Корректный запрос
+                value:
+                  firstName: Ivan
+                  lastName: Ivanov
+                  username: ivan
+                  password: "Passw0rd!"
+                  recaptchaToken: "03AGdBq25SxWT8fZDSHpHzNL_example_token"
+      responses:
+        '201':
+          description: Пользователь успешно зарегистрирован
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisterSuccessResponse'
+              examples:
+                success:
+                  summary: Успешная регистрация
+                  value:
+                    userId: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                    username: "ivan"
+                    firstName: "Ivan"
+                    lastName: "Ivanov"
+                    createdAt: "2025-05-01T10:30:00Z"
+        '400':
+          description: |
+            Ошибка валидации.
+            Возникает когда:
+            - не заполнены обязательные поля
+            - пароль не соответствует требованиям безопасности
+            - некорректный формат данных
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                password_validation_error:
+                  summary: Пароль не соответствует требованиям
+                  value:
+                    error: VALIDATION_ERROR
+                    message: "Password does not meet the requirements."
+                    details:
+                      - "Passwords must have at least one non alphanumeric character."
+                      - "Passwords must have at least one digit ('0'-'9')."
+                      - "Passwords must have at least one uppercase ('A'-'Z')."
+                      - "Passwords must have at least one lowercase ('a'-'z')."
+                      - "Password must be eight characters or longer."
+                missing_fields_error:
+                  summary: Отсутствуют обязательные поля
+                  value:
+                    error: VALIDATION_ERROR
+                    message: "Validation failed."
+                    details:
+                      - "Field 'firstName' is required."
+                      - "Field 'username' is required."
+        '409':
+          description: Пользователь с таким username уже существует
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                user_exists:
+                  summary: Username занят
+                  value:
+                    error: USER_ALREADY_EXISTS
+                    message: "User exists"
+        '422':
+          description: |
+            Токен reCAPTCHA не прошёл верификацию Google.
+            Возникает когда пользователь не прошёл проверку «I'm not a robot»,
+            или токен истёк (~2 минуты).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                recaptcha_failed:
+                  summary: reCAPTCHA не пройдена
+                  value:
+                    error: RECAPTCHA_FAILED
+                    message: "Please verify reCaptcha to register"
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              examples:
+                server_error:
+                  summary: Серверная ошибка
+                  value:
+                    error: INTERNAL_SERVER_ERROR
+                    message: "An unexpected error occurred. Please try again later."
+
+components:
+  schemas:
+
+    RegisterRequest:
+      type: object
+      required:
+        - firstName
+        - lastName
+        - username
+        - password
+        - recaptchaToken
+      properties:
+        firstName:
+          type: string
+          description: Имя пользователя. Пробелы в начале и конце обрезаются.
+          minLength: 1
+          maxLength: 50
+          pattern: '^[A-Za-zА-Яа-яёЁ\-]+$'
+          example: "Ivan"
+        lastName:
+          type: string
+          description: Фамилия пользователя. Пробелы в начале и конце обрезаются.
+          minLength: 1
+          maxLength: 50
+          pattern: '^[A-Za-zА-Яа-яёЁ\-]+$'
+          example: "Ivanov"
+        username:
+          type: string
+          description: |
+            Уникальное имя пользователя для входа в систему.
+            Допустимы только латинские буквы и цифры, без пробелов.
+            Проверка уникальности регистронезависимая.
+          minLength: 3
+          maxLength: 30
+          pattern: '^[A-Za-z0-9]+$'
+          example: "ivan"
+        password:
+          type: string
+          format: password
+          description: |
+            Пароль пользователя. Требования:
+            - Минимум 8 символов
+            - Минимум 1 цифра (0-9)
+            - Минимум 1 буква в верхнем регистре (A-Z)
+            - Минимум 1 буква в нижнем регистре (a-z)
+            - Минимум 1 небуквенно-цифровой (специальный) символ
+            Передаётся по HTTPS. На бэкенде хэшируется алгоритмом bcrypt.
+          minLength: 8
+          example: "Passw0rd!"
+        recaptchaToken:
+          type: string
+          description: |
+            Одноразовый токен Google reCAPTCHA v2, полученный после прохождения
+            пользователем проверки «I'm not a robot». Токен истекает через ~2 минуты.
+          example: "03AGdBq25SxWT8fZDSHpHzNL_example_token"
+
+    RegisterSuccessResponse:
+      type: object
+      required:
+        - userId
+        - username
+        - firstName
+        - lastName
+        - createdAt
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: Уникальный идентификатор пользователя (UUID v4), генерируется сервером.
+          example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        username:
+          type: string
+          description: Username пользователя в системе.
+          example: "ivan"
+        firstName:
+          type: string
+          description: Имя пользователя.
+          example: "Ivan"
+        lastName:
+          type: string
+          description: Фамилия пользователя.
+          example: "Ivanov"
+        createdAt:
+          type: string
+          format: date-time
+          description: Дата и время создания пользователя (ISO 8601, UTC).
+          example: "2025-05-01T10:30:00Z"
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+        - message
+      properties:
+        error:
+          type: string
+          description: Машиночитаемый код ошибки для обработки на фронтенде.
+          enum:
+            - VALIDATION_ERROR
+            - USER_ALREADY_EXISTS
+            - RECAPTCHA_FAILED
+            - INTERNAL_SERVER_ERROR
+          example: "VALIDATION_ERROR"
+        message:
+          type: string
+          description: Человекочитаемое сообщение, отображаемое пользователю.
+          example: "Password does not meet the requirements."
+        details:
+          type: array
+          description: |
+            Список конкретных нарушений валидации.
+            Присутствует только при error=VALIDATION_ERROR.
+          items:
+            type: string
+          example:
+            - "Passwords must have at least one non alphanumeric character."
+            - "Password must be eight characters or longer."

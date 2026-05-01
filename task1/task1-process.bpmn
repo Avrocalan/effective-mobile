@@ -1,0 +1,492 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" targetNamespace="http://bpmn.io/schema/bpmn" exporter="bpmn-js (https://demo.bpmn.io)" exporterVersion="18.13.2">
+  <collaboration id="Collab_1">
+    <participant id="Pool_Company" name="Компания X" processRef="Proc_Main" />
+    <participant id="Pool_Supplier" name="Поставщик" processRef="Proc_Supplier" />
+    <messageFlow id="MF_1" sourceRef="Task_SendOrder" targetRef="Start_Supplier" />
+    <messageFlow id="MF_2" sourceRef="Task_SupplierDeliver" targetRef="Catch_Supplier" />
+  </collaboration>
+  <process id="Proc_Main" isExecutable="false">
+    <laneSet id="LS_1">
+      <lane id="Lane_User" name="Пользователь офиса">
+        <flowNodeRef>Start_Need</flowNodeRef>
+        <flowNodeRef>Task_Contact</flowNodeRef>
+        <flowNodeRef>End_Done</flowNodeRef>
+        <flowNodeRef>Task_UserReceive</flowNodeRef>
+        <flowNodeRef>GW_Rate</flowNodeRef>
+        <flowNodeRef>Task_Rate</flowNodeRef>
+        <flowNodeRef>Task_GetNum</flowNodeRef>
+      </lane>
+      <lane id="Lane_TP" name="1-я линия ТП (Система №1)">
+        <flowNodeRef>Task_Issue</flowNodeRef>
+        <flowNodeRef>Task_CloseS1</flowNodeRef>
+        <flowNodeRef>Task_CloseS2</flowNodeRef>
+        <flowNodeRef>Task_SendNum</flowNodeRef>
+        <flowNodeRef>Task_RegS1</flowNodeRef>
+        <flowNodeRef>GW_Channel</flowNodeRef>
+        <flowNodeRef>Task_CreateS2</flowNodeRef>
+      </lane>
+      <lane id="Lane_Supply" name="Отдел снабжения&#10;(Система №2, №3)">
+        <flowNodeRef>Task_DeliverB</flowNodeRef>
+        <flowNodeRef>Task_ReceiveS3</flowNodeRef>
+        <flowNodeRef>GW_Notify</flowNodeRef>
+        <flowNodeRef>Task_CheckS3</flowNodeRef>
+        <flowNodeRef>GW_NotifyMerge</flowNodeRef>
+        <flowNodeRef>Task_AcceptS2</flowNodeRef>
+        <flowNodeRef>GW_Stock</flowNodeRef>
+      </lane>
+      <lane id="Lane_Log" name="Логистика">
+        <flowNodeRef>Task_SendOrder</flowNodeRef>
+        <flowNodeRef>Catch_Supplier</flowNodeRef>
+        <flowNodeRef>Task_CallLogB</flowNodeRef>
+      </lane>
+    </laneSet>
+    <startEvent id="Start_Need" name="Потребность в IT-оборудовании">
+      <outgoing>F_1</outgoing>
+    </startEvent>
+    <userTask id="Task_Contact" name="Обратиться в ТП (почта или телефон)">
+      <incoming>F_1</incoming>
+      <outgoing>F_2</outgoing>
+    </userTask>
+    <endEvent id="End_Done" name="Процесс завершён">
+      <incoming>F_15</incoming>
+      <incoming>F_RateN</incoming>
+    </endEvent>
+    <userTask id="Task_Issue" name="Выдать оборудование пользователю">
+      <incoming>F_B5</incoming>
+      <outgoing>F_11</outgoing>
+    </userTask>
+    <userTask id="Task_CloseS1" name="Закрыть заявку пользователя в Системе №1">
+      <incoming>F_11</incoming>
+      <outgoing>F_12</outgoing>
+    </userTask>
+    <userTask id="Task_CloseS2" name="Закрыть заявку в Системе №2">
+      <incoming>F_12</incoming>
+      <outgoing>F_13</outgoing>
+    </userTask>
+    <sequenceFlow id="F_1" sourceRef="Start_Need" targetRef="Task_Contact" />
+    <sequenceFlow id="F_2" sourceRef="Task_Contact" targetRef="GW_Channel" />
+    <sequenceFlow id="F_6" sourceRef="Task_CreateS2" targetRef="GW_Notify" />
+    <sequenceFlow id="F_9" sourceRef="Task_CheckS3" targetRef="GW_Stock" />
+    <sequenceFlow id="F_Yes" name="Да" sourceRef="GW_Stock" targetRef="Task_CallLogB" />
+    <sequenceFlow id="F_No" name="Нет" sourceRef="GW_Stock" targetRef="Task_SendOrder" />
+    <sequenceFlow id="F_B1" sourceRef="Task_SendOrder" targetRef="Catch_Supplier" />
+    <sequenceFlow id="F_B2" sourceRef="Catch_Supplier" targetRef="Task_ReceiveS3" />
+    <sequenceFlow id="F_B3" sourceRef="Task_ReceiveS3" targetRef="Task_CallLogB" />
+    <sequenceFlow id="F_11" sourceRef="Task_Issue" targetRef="Task_CloseS1" />
+    <sequenceFlow id="F_12" sourceRef="Task_CloseS1" targetRef="Task_CloseS2" />
+    <sequenceFlow id="F_13" sourceRef="Task_CloseS2" targetRef="Task_UserReceive" />
+    <sequenceFlow id="F_RateN" name="Нет" sourceRef="GW_Rate" targetRef="End_Done" />
+    <sequenceFlow id="F_15" sourceRef="Task_Rate" targetRef="End_Done" />
+    <sequenceFlow id="F_B4" sourceRef="Task_CallLogB" targetRef="Task_DeliverB" />
+    <sequenceFlow id="F_B5" sourceRef="Task_DeliverB" targetRef="Task_Issue" />
+    <task id="Task_SendOrder" name="Отправить заявку поставщику (почта)">
+      <incoming>F_No</incoming>
+      <outgoing>F_B1</outgoing>
+    </task>
+    <intermediateCatchEvent id="Catch_Supplier" name="Оборудование получено от поставщика">
+      <incoming>F_B1</incoming>
+      <outgoing>F_B2</outgoing>
+      <messageEventDefinition id="MD_1" />
+    </intermediateCatchEvent>
+    <userTask id="Task_UserReceive" name="Получить оборудование">
+      <incoming>F_13</incoming>
+      <outgoing>F_14</outgoing>
+    </userTask>
+    <exclusiveGateway id="GW_Rate" name="Оставить оценку?">
+      <incoming>F_14</incoming>
+      <outgoing>F_RateY</outgoing>
+      <outgoing>F_RateN</outgoing>
+    </exclusiveGateway>
+    <sequenceFlow id="F_14" sourceRef="Task_UserReceive" targetRef="GW_Rate" />
+    <sequenceFlow id="F_RateY" name="Да" sourceRef="GW_Rate" targetRef="Task_Rate" />
+    <userTask id="Task_Rate" name="Выставить оценку качества сервиса">
+      <incoming>F_RateY</incoming>
+      <outgoing>F_15</outgoing>
+    </userTask>
+    <task id="Task_CallLogB" name="Вызвать логистику">
+      <incoming>F_B3</incoming>
+      <incoming>F_Yes</incoming>
+      <outgoing>F_B4</outgoing>
+    </task>
+    <task id="Task_DeliverB" name="Доставить оборудование в 1-ю линию ТП">
+      <incoming>F_B4</incoming>
+      <outgoing>F_B5</outgoing>
+    </task>
+    <userTask id="Task_ReceiveS3" name="Провести приёмку в Системе №3">
+      <incoming>F_B2</incoming>
+      <outgoing>F_B3</outgoing>
+    </userTask>
+    <parallelGateway id="GW_Notify" name="Уведомление снабжения">
+      <incoming>F_6</incoming>
+      <outgoing>F_NE</outgoing>
+      <outgoing>F_NLK</outgoing>
+    </parallelGateway>
+    <sequenceFlow id="F_NE" name="Почта" sourceRef="GW_Notify" targetRef="GW_NotifyMerge" />
+    <sequenceFlow id="F_NLK" name="Личный кабинет" sourceRef="GW_Notify" targetRef="GW_NotifyMerge" />
+    <sequenceFlow id="F_7" sourceRef="GW_NotifyMerge" targetRef="Task_AcceptS2" />
+    <sequenceFlow id="F_8" sourceRef="Task_AcceptS2" targetRef="Task_CheckS3" />
+    <serviceTask id="Task_CheckS3" name="Проверить наличие в Системе №3">
+      <incoming>F_8</incoming>
+      <outgoing>F_9</outgoing>
+    </serviceTask>
+    <parallelGateway id="GW_NotifyMerge">
+      <incoming>F_NE</incoming>
+      <incoming>F_NLK</incoming>
+      <outgoing>F_7</outgoing>
+    </parallelGateway>
+    <task id="Task_SendNum" name="Отправить номер обращения пользователю">
+      <incoming>F_3</incoming>
+      <outgoing>F_4</outgoing>
+      <outgoing>F_5</outgoing>
+    </task>
+    <userTask id="Task_GetNum" name="Получить номер обращения для отслеживания">
+      <incoming>F_4</incoming>
+    </userTask>
+    <userTask id="Task_RegS1" name="Зарегистрировать заявку в Системе №1">
+      <incoming>F_Email</incoming>
+      <incoming>F_Phone</incoming>
+      <outgoing>F_3</outgoing>
+    </userTask>
+    <exclusiveGateway id="GW_Channel" name="Канал обращения">
+      <incoming>F_2</incoming>
+      <outgoing>F_Email</outgoing>
+      <outgoing>F_Phone</outgoing>
+    </exclusiveGateway>
+    <sequenceFlow id="F_5" sourceRef="Task_SendNum" targetRef="Task_CreateS2" />
+    <sequenceFlow id="F_3" sourceRef="Task_RegS1" targetRef="Task_SendNum" />
+    <sequenceFlow id="F_4" sourceRef="Task_SendNum" targetRef="Task_GetNum" />
+    <sequenceFlow id="F_Email" name="Почта" sourceRef="GW_Channel" targetRef="Task_RegS1" />
+    <sequenceFlow id="F_Phone" name="Телефон" sourceRef="GW_Channel" targetRef="Task_RegS1" />
+    <userTask id="Task_CreateS2" name="Создать заявку на оборудование в Системе №2">
+      <incoming>F_5</incoming>
+      <outgoing>F_6</outgoing>
+    </userTask>
+    <userTask id="Task_AcceptS2" name="Принять заявку в Системе №2">
+      <incoming>F_7</incoming>
+      <outgoing>F_8</outgoing>
+    </userTask>
+    <exclusiveGateway id="GW_Stock" name="Оборудование есть?">
+      <incoming>F_9</incoming>
+      <outgoing>F_Yes</outgoing>
+      <outgoing>F_No</outgoing>
+    </exclusiveGateway>
+  </process>
+  <process id="Proc_Supplier" isExecutable="false">
+    <startEvent id="Start_Supplier" name="Получена заявка на закупку">
+      <outgoing>FS_1</outgoing>
+      <messageEventDefinition id="MD_S1" />
+    </startEvent>
+    <userTask id="Task_SupplierDeliver" name="Привезти оборудование">
+      <incoming>FS_1</incoming>
+      <outgoing>FS_2</outgoing>
+    </userTask>
+    <endEvent id="End_Supplier" name="Поставка выполнена">
+      <incoming>FS_2</incoming>
+    </endEvent>
+    <sequenceFlow id="FS_1" sourceRef="Start_Supplier" targetRef="Task_SupplierDeliver" />
+    <sequenceFlow id="FS_2" sourceRef="Task_SupplierDeliver" targetRef="End_Supplier" />
+  </process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_1">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collab_1">
+      <bpmndi:BPMNShape id="Pool_Company_di" bpmnElement="Pool_Company" isHorizontal="true">
+        <dc:Bounds x="160" y="60" width="1900" height="660" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Log_di" bpmnElement="Lane_Log" isHorizontal="true">
+        <dc:Bounds x="190" y="580" width="1870" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Supply_di" bpmnElement="Lane_Supply" isHorizontal="true">
+        <dc:Bounds x="190" y="370" width="1870" height="210" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_TP_di" bpmnElement="Lane_TP" isHorizontal="true">
+        <dc:Bounds x="190" y="200" width="1870" height="170" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_User_di" bpmnElement="Lane_User" isHorizontal="true">
+        <dc:Bounds x="190" y="60" width="1870" height="140" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Need_di" bpmnElement="Start_Need">
+        <dc:Bounds x="242" y="112" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="215" y="155" width="90" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Contact_di" bpmnElement="Task_Contact">
+        <dc:Bounds x="330" y="95" width="130" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Done_di" bpmnElement="End_Done">
+        <dc:Bounds x="2002" y="112" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Issue_di" bpmnElement="Task_Issue">
+        <dc:Bounds x="1420" y="250" width="130" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CloseS1_di" bpmnElement="Task_CloseS1">
+        <dc:Bounds x="1590" y="250" width="130" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CloseS2_di" bpmnElement="Task_CloseS2">
+        <dc:Bounds x="1760" y="250" width="130" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SendOrder_di" bpmnElement="Task_SendOrder">
+        <dc:Bounds x="1095" y="615" width="130" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Catch_Supplier_di" bpmnElement="Catch_Supplier">
+        <dc:Bounds x="1278" y="632" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1332" y="650" width="76" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_UserReceive_di" bpmnElement="Task_UserReceive">
+        <dc:Bounds x="1430" y="95" width="130" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Rate_di" bpmnElement="GW_Rate" isMarkerVisible="true">
+        <dc:Bounds x="1615" y="105" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1575" y="76" width="49" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_Rate_di" bpmnElement="Task_Rate">
+        <dc:Bounds x="1735" y="95" width="130" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CallLogB_di" bpmnElement="Task_CallLogB">
+        <dc:Bounds x="1615" y="615" width="130" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_DeliverB_di" bpmnElement="Task_DeliverB">
+        <dc:Bounds x="1885" y="445" width="130" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ReceiveS3_di" bpmnElement="Task_ReceiveS3">
+        <dc:Bounds x="1615" y="455" width="130" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Notify_di" bpmnElement="GW_Notify">
+        <dc:Bounds x="525" y="455" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="384.5" y="456" width="69" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CheckS3_di" bpmnElement="Task_CheckS3">
+        <dc:Bounds x="935" y="445" width="130" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_NotifyMerge_di" bpmnElement="GW_NotifyMerge">
+        <dc:Bounds x="655" y="455" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SendNum_di" bpmnElement="Task_SendNum">
+        <dc:Bounds x="780" y="250" width="130" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_GetNum_di" bpmnElement="Task_GetNum">
+        <dc:Bounds x="780" y="95" width="130" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_RegS1_di" bpmnElement="Task_RegS1">
+        <dc:Bounds x="630" y="250" width="130" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Channel_di" bpmnElement="GW_Channel" isMarkerVisible="true">
+        <dc:Bounds x="525" y="260" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="451" y="266" width="58" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_CreateS2_di" bpmnElement="Task_CreateS2">
+        <dc:Bounds x="935" y="250" width="130" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_AcceptS2_di" bpmnElement="Task_AcceptS2">
+        <dc:Bounds x="755" y="445" width="130" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="GW_Stock_di" bpmnElement="GW_Stock" isMarkerVisible="true">
+        <dc:Bounds x="1385" y="465" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1362" y="396" width="76" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="F_1_di" bpmnElement="F_1">
+        <di:waypoint x="278" y="130" />
+        <di:waypoint x="330" y="130" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_2_di" bpmnElement="F_2">
+        <di:waypoint x="460" y="130" />
+        <di:waypoint x="550" y="130" />
+        <di:waypoint x="550" y="260" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_6_di" bpmnElement="F_6">
+        <di:waypoint x="1000" y="320" />
+        <di:waypoint x="1000" y="390" />
+        <di:waypoint x="480" y="390" />
+        <di:waypoint x="480" y="480" />
+        <di:waypoint x="525" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_9_di" bpmnElement="F_9">
+        <di:waypoint x="1065" y="480" />
+        <di:waypoint x="1090" y="480" />
+        <di:waypoint x="1090" y="440" />
+        <di:waypoint x="1410" y="440" />
+        <di:waypoint x="1410" y="465" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Yes_di" bpmnElement="F_Yes">
+        <di:waypoint x="1435" y="490" />
+        <di:waypoint x="1495" y="490" />
+        <di:waypoint x="1495" y="650" />
+        <di:waypoint x="1615" y="650" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1453" y="463" width="14" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_No_di" bpmnElement="F_No">
+        <di:waypoint x="1385" y="490" />
+        <di:waypoint x="1160" y="490" />
+        <di:waypoint x="1160" y="615" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1330" y="463" width="20" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_B1_di" bpmnElement="F_B1">
+        <di:waypoint x="1225" y="650" />
+        <di:waypoint x="1278" y="650" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_B2_di" bpmnElement="F_B2">
+        <di:waypoint x="1296" y="632" />
+        <di:waypoint x="1296" y="540" />
+        <di:waypoint x="1590" y="540" />
+        <di:waypoint x="1590" y="490" />
+        <di:waypoint x="1615" y="490" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_B3_di" bpmnElement="F_B3">
+        <di:waypoint x="1680" y="525" />
+        <di:waypoint x="1680" y="615" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_11_di" bpmnElement="F_11">
+        <di:waypoint x="1550" y="285" />
+        <di:waypoint x="1590" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_12_di" bpmnElement="F_12">
+        <di:waypoint x="1720" y="285" />
+        <di:waypoint x="1760" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_13_di" bpmnElement="F_13">
+        <di:waypoint x="1825" y="250" />
+        <di:waypoint x="1825" y="220" />
+        <di:waypoint x="1495" y="220" />
+        <di:waypoint x="1495" y="165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_RateN_di" bpmnElement="F_RateN">
+        <di:waypoint x="1640" y="105" />
+        <di:waypoint x="1640" y="80" />
+        <di:waypoint x="2020" y="80" />
+        <di:waypoint x="2020" y="112" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1699" y="63" width="20" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_15_di" bpmnElement="F_15">
+        <di:waypoint x="1865" y="130" />
+        <di:waypoint x="2002" y="130" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_B4_di" bpmnElement="F_B4">
+        <di:waypoint x="1745" y="650" />
+        <di:waypoint x="1950" y="650" />
+        <di:waypoint x="1950" y="515" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_B5_di" bpmnElement="F_B5">
+        <di:waypoint x="1950" y="445" />
+        <di:waypoint x="1950" y="350" />
+        <di:waypoint x="1485" y="350" />
+        <di:waypoint x="1485" y="320" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_14_di" bpmnElement="F_14">
+        <di:waypoint x="1560" y="130" />
+        <di:waypoint x="1615" y="130" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_RateY_di" bpmnElement="F_RateY">
+        <di:waypoint x="1640" y="160" />
+        <di:waypoint x="1640" y="170" />
+        <di:waypoint x="1700" y="170" />
+        <di:waypoint x="1700" y="124" />
+        <di:waypoint x="1735" y="124" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1673" y="153" width="14" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_NE_di" bpmnElement="F_NE">
+        <di:waypoint x="550" y="505" />
+        <di:waypoint x="550" y="530" />
+        <di:waypoint x="680" y="530" />
+        <di:waypoint x="680" y="505" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="599" y="533" width="31" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_NLK_di" bpmnElement="F_NLK">
+        <di:waypoint x="550" y="455" />
+        <di:waypoint x="550" y="430" />
+        <di:waypoint x="680" y="430" />
+        <di:waypoint x="680" y="455" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="573" y="403" width="83" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_7_di" bpmnElement="F_7">
+        <di:waypoint x="702" y="483" />
+        <di:waypoint x="755" y="483" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_8_di" bpmnElement="F_8">
+        <di:waypoint x="885" y="480" />
+        <di:waypoint x="935" y="480" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_5_di" bpmnElement="F_5">
+        <di:waypoint x="910" y="285" />
+        <di:waypoint x="935" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_3_di" bpmnElement="F_3">
+        <di:waypoint x="760" y="285" />
+        <di:waypoint x="780" y="285" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_4_di" bpmnElement="F_4">
+        <di:waypoint x="845" y="250" />
+        <di:waypoint x="845" y="165" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Email_di" bpmnElement="F_Email">
+        <di:waypoint x="575" y="285" />
+        <di:waypoint x="590" y="285" />
+        <di:waypoint x="590" y="230" />
+        <di:waypoint x="695" y="230" />
+        <di:waypoint x="695" y="250" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="616" y="213" width="31" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F_Phone_di" bpmnElement="F_Phone">
+        <di:waypoint x="550" y="310" />
+        <di:waypoint x="550" y="345" />
+        <di:waypoint x="695" y="345" />
+        <di:waypoint x="695" y="320" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="587" y="323" width="46" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="Pool_Supplier_di" bpmnElement="Pool_Supplier" isHorizontal="true">
+        <dc:Bounds x="160" y="760" width="1900" height="130" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Start_Supplier_di" bpmnElement="Start_Supplier">
+        <dc:Bounds x="1142" y="807" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SupplierDeliver_di" bpmnElement="Task_SupplierDeliver">
+        <dc:Bounds x="1230" y="790" width="130" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_Supplier_di" bpmnElement="End_Supplier">
+        <dc:Bounds x="1412" y="807" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="FS_1_di" bpmnElement="FS_1">
+        <di:waypoint x="1178" y="825" />
+        <di:waypoint x="1230" y="825" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="FS_2_di" bpmnElement="FS_2">
+        <di:waypoint x="1360" y="825" />
+        <di:waypoint x="1412" y="825" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_1_di" bpmnElement="MF_1">
+        <di:waypoint x="1160" y="685" />
+        <di:waypoint x="1160" y="807" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_2_di" bpmnElement="MF_2">
+        <di:waypoint x="1296" y="790" />
+        <di:waypoint x="1296" y="668" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</definitions>
